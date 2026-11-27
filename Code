@@ -1,0 +1,242 @@
+import json
+import os
+import random
+
+print("Welcome to StudyGuide!")
+
+# ACCOUNT SYSTEM
+while True:
+    cont = input("Do you have an account? (yes/no): ").lower().strip()
+
+    if cont == "yes":
+        name = input("Enter your username: ").strip()
+
+        filename = f"{name}_study_data.json"
+
+        if os.path.exists(filename):
+            with open(filename, "r") as f:
+                collections = json.load(f)
+
+            print(f"Welcome back, {name}!")
+            break
+        else:
+            print("Account not found. Try again or create a new account.")
+
+    elif cont == "no":
+        name = input("Choose a username: ").strip()
+
+        if not name:
+            print("Username cannot be empty.")
+            continue
+
+        filename = f"{name}_study_data.json"
+
+        if os.path.exists(filename):
+            print("That username already exists. Choose another one.")
+        else:
+            collections = {}
+            print(f"Account '{name}' created!")
+            break
+
+    else:
+        print("Invalid choice. Enter yes or no.")
+
+
+# SAVE FUNCTION
+def save_data():
+    with open(filename, "w") as f:
+        json.dump(collections, f, indent=4)
+
+
+# MAIN MENU
+while True:
+    print("\n--- Main Menu ---")
+    print("1. Create or delete a collection")
+    print("2. Add or remove questions")
+    print("3. Study a collection")
+    print("4. View all collections")
+    print("5. Exit and save")
+
+    choice = input("Choose an option (1-5): ").strip()
+
+    # 1. CREATE OR REMOVE COLLECTION
+    if choice == "1":
+        action = input("Do you want to [add] or [remove] a collection: ").lower().strip()
+
+        if action == "add":
+            coll_name = input("Enter name for new collection: ").lower().strip()
+
+            if not coll_name:
+                print("Collection name cannot be empty.")
+
+            elif coll_name in collections:
+                print("That collection already exists.")
+
+            else:
+                collections[coll_name] = {
+                    "questions": [],
+                    "answers": [],
+                    "total_correct": 0,
+                    "total_attempts": 0
+                }
+
+                print(f"Collection '{coll_name}' created!")
+                save_data()
+
+        elif action == "remove":
+            print("Available collections:", list(collections.keys()))
+
+            coll_name = input("Enter name of collection to remove: ").lower().strip()
+
+            if coll_name in collections:
+                del collections[coll_name]
+                print(f"Collection '{coll_name}' removed!")
+                save_data()
+            else:
+                print("That collection does not exist.")
+
+        else:
+            print("Invalid action. Enter 'add' or 'remove'.")
+
+    # 2. ADD OR REMOVE QUESTIONS
+    elif choice == "2":
+        if not collections:
+            print("No collections yet.")
+            continue
+
+        print("Available collections:", list(collections.keys()))
+
+        coll_name = input("Which collection?: ").lower().strip()
+
+        if coll_name not in collections:
+            print("Collection not found.")
+            continue
+
+        action = input("Do you want to [add] or [remove] questions?: ").lower().strip()
+
+        if action == "add":
+            print(f"Adding to '{coll_name}'. Type 'done' when finished.")
+
+            while True:
+                question = input("Question: ")
+
+                if question.lower() == "done":
+                    break
+
+                answer = input("Answer: ")
+
+                collections[coll_name]["questions"].append(question)
+                collections[coll_name]["answers"].append(answer)
+
+            save_data()
+            print("Questions updated and saved!")
+
+        elif action == "remove":
+            questions = collections[coll_name]["questions"]
+
+            if not questions:
+                print("This collection has no questions.")
+                continue
+
+            print(f"\nQuestions in '{coll_name}':")
+
+            for i, q in enumerate(questions, 1):
+                print(f"{i}. {q}")
+
+            try:
+                num = int(input("Enter the number of the question to remove: "))
+
+                if 1 <= num <= len(questions):
+                    removed_q = collections[coll_name]["questions"].pop(num - 1)
+                    collections[coll_name]["answers"].pop(num - 1)
+
+                    save_data()
+                    print(f"Removed: {removed_q}")
+
+                else:
+                    print("Invalid number.")
+
+            except ValueError:
+                print("Please enter a valid number.")
+
+        else:
+            print("Invalid action.")
+
+    # 3. STUDY A COLLECTION
+    elif choice == "3":
+        if not collections:
+            print("No collections available.")
+            continue
+
+        print("Available collections:", list(collections.keys()))
+
+        coll_name = input("Which collection do you want to study?: ").lower().strip()
+
+        if coll_name not in collections:
+            print("Collection not found.")
+            continue
+
+        if not collections[coll_name]["questions"]:
+            print("No questions in that collection yet.")
+            continue
+
+        questions = collections[coll_name]["questions"]
+        answers = collections[coll_name]["answers"]
+
+        session_score = 0
+        session_total = 0
+
+        print(f"\nStarting study session for '{coll_name}'. Type 'done' to stop.")
+
+        while True:
+            index = random.randint(0, len(questions) - 1)
+
+            print("\nQuestion:", questions[index])
+            user_answer = input("Your answer: ")
+
+            if user_answer.lower() == "done":
+                break
+
+            session_total += 1
+            collections[coll_name]["total_attempts"] += 1
+
+            if user_answer.strip().lower() == answers[index].strip().lower():
+                print("Correct!")
+                session_score += 1
+                collections[coll_name]["total_correct"] += 1
+
+            else:
+                print(f"Wrong. Correct answer: {answers[index]}")
+
+        save_data()
+
+        overall_correct = collections[coll_name]["total_correct"]
+        overall_attempts = collections[coll_name]["total_attempts"]
+
+        print("\n--- Session Results ---")
+        print(f"This session: {session_score} correct out of {session_total}")
+        print(f"Overall for '{coll_name}': {overall_correct} correct out of {overall_attempts}")
+
+    # 4. VIEW ALL COLLECTIONS
+    elif choice == "4":
+        if not collections:
+            print("No collections yet.")
+
+        else:
+            print("\nYour collections:")
+
+            for coll_name in collections:
+                q_count = len(collections[coll_name]["questions"])
+                correct = collections[coll_name].get("total_correct", 0)
+                attempts = collections[coll_name].get("total_attempts", 0)
+
+                print(f"- {coll_name} ({q_count} questions) | Progress: {correct}/{attempts}")
+
+    # 5. EXIT
+    elif choice == "5":
+        save_data()
+        print("Data saved. Goodbye!")
+        break
+
+    else:
+        print("Invalid choice. Please enter 1-5.")
